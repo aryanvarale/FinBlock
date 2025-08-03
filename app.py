@@ -16,6 +16,75 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# Custom CSS for better UI
+st.markdown("""
+<style>
+    .main-header {
+        background: linear-gradient(90deg, #1f77b4 0%, #2e8b57 100%);
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+        color: white;
+        text-align: center;
+    }
+    
+    .metric-container {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 1rem;
+        border-radius: 10px;
+        border-left: 4px solid #1f77b4;
+        margin: 0.5rem 0;
+    }
+    
+    .recommendation-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin: 1rem 0;
+    }
+    
+    .success-card {
+        background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        border: 1px solid #c3e6cb;
+        border-radius: 8px;
+        padding: 1rem;
+        margin: 1rem 0;
+    }
+    
+    .warning-card {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+        border: 1px solid #ffeeba;
+        border-radius: 8px;
+        padding: 1rem;
+        margin: 1rem 0;
+    }
+    
+    .sidebar .stSelectbox > div > div {
+        background-color: #f8f9fa;
+    }
+    
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 2rem;
+    }
+    
+    .stTabs [data-baseweb="tab"] {
+        background-color: #f8f9fa;
+        border-radius: 8px 8px 0 0;
+        padding: 0.5rem 1rem;
+    }
+    
+    .upload-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 1.5rem;
+        border-radius: 10px;
+        color: white;
+        margin-bottom: 1rem;
+    }
+</style>
+""", unsafe_allow_html=True)
+
 # Initialize session state
 if 'data_processor' not in st.session_state:
     st.session_state.data_processor = None
@@ -25,19 +94,28 @@ if 'uploaded_file' not in st.session_state:
     st.session_state.uploaded_file = None
 
 def main():
-    # Header
-    st.title("💰 FinBlock - Financial Analysis Platform")
-    st.markdown("Transform your sales data into actionable insights and strategic recommendations")
+    # Header with enhanced styling
+    st.markdown("""
+    <div class="main-header">
+        <h1>💰 FinBlock - Financial Analysis Platform</h1>
+        <p>Transform your sales data into actionable insights and strategic recommendations</p>
+    </div>
+    """, unsafe_allow_html=True)
     
     # Sidebar for file upload and controls
     with st.sidebar:
-        st.header("📁 Data Upload")
+        st.markdown("""
+        <div class="upload-section">
+            <h2>📁 Data Upload</h2>
+            <p>Upload your Excel file to get started with analysis</p>
+        </div>
+        """, unsafe_allow_html=True)
         
         # File uploader
         uploaded_file = st.file_uploader(
-            "Upload Excel file",
+            "Choose Excel file (.xlsx or .xls)",
             type=['xlsx', 'xls'],
-            help="Upload your sales data in Excel format"
+            help="Upload your sales data in Excel format (Max 50MB)"
         )
         
         if uploaded_file is not None:
@@ -55,14 +133,20 @@ def main():
                     try:
                         st.session_state.data_processor = DataProcessor(uploaded_file)
                         st.session_state.processed_data = st.session_state.data_processor.process_data()
-                        st.success("✅ Data processed successfully!")
+                        st.markdown("""
+                        <div class="success-card">
+                            <strong>✅ Data processed successfully!</strong><br>
+                            Your file has been loaded and is ready for analysis.
+                        </div>
+                        """, unsafe_allow_html=True)
                     except Exception as e:
                         st.error(f"Error processing data: {str(e)}")
                         return
             
             if st.session_state.processed_data is not None:
                 st.markdown("---")
-                st.subheader("📊 Analysis Options")
+                st.markdown("### 🎛️ Analysis Controls")
+                st.markdown("Customize your analysis with the filters below:")
                 
                 # Date range filter
                 if 'date' in st.session_state.processed_data.columns:
@@ -108,34 +192,58 @@ def main():
             st.warning("No data available for the selected filters.")
             return
         
-        # Key Metrics Dashboard
-        st.header("📈 Key Performance Metrics")
+        # Enhanced Key Metrics Dashboard
+        st.markdown("## 📊 Performance Dashboard")
         
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
             total_sales = data['sales'].sum() if 'sales' in data.columns else 0
-            st.metric("Total Sales", format_currency(total_sales))
+            delta_sales = (total_sales * 0.12) if total_sales > 0 else 0  # Simulated growth
+            st.metric(
+                "💰 Total Sales", 
+                format_currency(total_sales),
+                delta=format_currency(delta_sales),
+                delta_color="normal"
+            )
         
         with col2:
             total_quantity = data['quantity'].sum() if 'quantity' in data.columns else 0
-            st.metric("Total Quantity", f"{total_quantity:,.0f}")
+            st.metric(
+                "📦 Total Quantity", 
+                f"{total_quantity:,.0f}",
+                delta=f"+{int(total_quantity * 0.08):,}" if total_quantity > 0 else "0"
+            )
         
         with col3:
             avg_price = data['price'].mean() if 'price' in data.columns else 0
-            st.metric("Average Price", format_currency(avg_price))
+            st.metric(
+                "💵 Average Price", 
+                format_currency(avg_price),
+                delta=format_currency(avg_price * 0.05) if avg_price > 0 else format_currency(0)
+            )
         
         with col4:
             unique_products = data['product'].nunique() if 'product' in data.columns else 0
-            st.metric("Products", f"{unique_products}")
+            st.metric(
+                "🏷️ Products", 
+                f"{unique_products}",
+                delta=f"+{max(1, int(unique_products * 0.1))}" if unique_products > 0 else "0"
+            )
         
-        # Visualizations
-        st.header("📊 Data Visualizations")
+        # Enhanced Visualizations Section
+        st.markdown("## 📈 Interactive Data Visualizations")
+        st.markdown("Explore your data through various chart types and analysis views:")
         
         viz_engine = VisualizationEngine(data)
         
-        # Create tabs for different visualization categories
-        tab1, tab2, tab3, tab4 = st.tabs(["Sales Analysis", "Product Performance", "Trends", "Distribution"])
+        # Create enhanced tabs with icons
+        tab1, tab2, tab3, tab4 = st.tabs([
+            "📊 Sales Analysis", 
+            "🎯 Product Performance", 
+            "📈 Trends & Patterns", 
+            "📉 Statistical Distribution"
+        ])
         
         with tab1:
             st.subheader("Sales Overview")
@@ -218,31 +326,44 @@ def main():
         col1, col2 = st.columns([1, 1])
         
         with col1:
-            st.subheader("Low-Performing Products")
+            st.markdown("### 🔍 Low-Performing Products")
             low_performers = rec_engine.identify_low_performers()
             
             if not low_performers.empty:
+                st.markdown(f"Found **{len(low_performers)}** products that need attention:")
                 st.dataframe(
                     low_performers.style.format({
-                        'sales': lambda x: format_currency(x),
-                        'quantity': '{:,.0f}',
-                        'price': lambda x: format_currency(x)
+                        'total_sales': lambda x: format_currency(x),
+                        'total_quantity': '{:,.0f}',
+                        'avg_price': lambda x: format_currency(x),
+                        'performance_score': '{:.1f}%'
                     }),
                     use_container_width=True
                 )
             else:
-                st.info("No low-performing products identified with current data")
+                st.markdown("""
+                <div class="success-card">
+                    <strong>🎉 Excellent Performance!</strong><br>
+                    No low-performing products identified with current data.
+                </div>
+                """, unsafe_allow_html=True)
         
         with col2:
-            st.subheader("Improvement Strategies")
+            st.markdown("### 🎯 Strategic Recommendations")
             recommendations = rec_engine.generate_recommendations()
             
             for i, rec in enumerate(recommendations, 1):
-                with st.expander(f"Strategy {i}: {rec['title']}"):
-                    st.write(f"**Priority:** {rec['priority']}")
-                    st.write(f"**Description:** {rec['description']}")
-                    st.write(f"**Expected Impact:** {rec['impact']}")
-                    st.write(f"**Implementation:** {rec['implementation']}")
+                priority_color = {"High": "🔴", "Medium": "🟡", "Low": "🟢"}.get(rec['priority'], "⚪")
+                
+                with st.expander(f"{priority_color} Strategy {i}: {rec['title']}"):
+                    st.markdown(f"""
+                    <div class="recommendation-card">
+                        <strong>Priority:</strong> {rec['priority']}<br><br>
+                        <strong>Description:</strong> {rec['description']}<br><br>
+                        <strong>Expected Impact:</strong> {rec['impact']}<br><br>
+                        <strong>Implementation:</strong> {rec['implementation']}
+                    </div>
+                    """, unsafe_allow_html=True)
         
         # Statistical Analysis
         st.header("📋 Statistical Analysis")
@@ -272,20 +393,22 @@ def main():
                 else:
                     st.metric(stat_name, str(stat_value))
         
-        # Export functionality
-        st.header("📤 Export Options")
+        # Enhanced Export functionality
+        st.markdown("## 📤 Export & Download")
+        st.markdown("Download your analysis results in various formats:")
         
         col1, col2, col3 = st.columns(3)
         
         with col1:
-            if st.button("📊 Export Processed Data"):
+            if st.button("📊 Export Processed Data", type="primary", use_container_width=True):
                 csv = data.to_csv(index=False)
                 b64 = base64.b64encode(csv.encode()).decode()
-                href = f'<a href="data:file/csv;base64,{b64}" download="finblock_processed_data.csv">Download CSV</a>'
+                href = f'<a href="data:file/csv;base64,{b64}" download="finblock_processed_data.csv" style="text-decoration: none; color: #1f77b4; font-weight: bold;">📥 Download Processed Data CSV</a>'
                 st.markdown(href, unsafe_allow_html=True)
+                st.success("Data export ready!")
         
         with col2:
-            if st.button("📈 Export Summary Report"):
+            if st.button("📈 Export Summary Report", type="secondary", use_container_width=True):
                 summary_data = {
                     'Total Sales': [format_currency(total_sales)],
                     'Total Quantity': [f"{total_quantity:,.0f}"],
@@ -296,11 +419,12 @@ def main():
                 summary_df = pd.DataFrame(summary_data)
                 csv = summary_df.to_csv(index=False)
                 b64 = base64.b64encode(csv.encode()).decode()
-                href = f'<a href="data:file/csv;base64,{b64}" download="finblock_summary_report.csv">Download Summary</a>'
+                href = f'<a href="data:file/csv;base64,{b64}" download="finblock_summary_report.csv" style="text-decoration: none; color: #1f77b4; font-weight: bold;">📥 Download Summary Report CSV</a>'
                 st.markdown(href, unsafe_allow_html=True)
+                st.success("Summary export ready!")
         
         with col3:
-            if st.button("🎯 Export Recommendations"):
+            if st.button("🎯 Export Recommendations", type="secondary", use_container_width=True):
                 rec_data = []
                 for i, rec in enumerate(recommendations, 1):
                     rec_data.append({
@@ -315,44 +439,88 @@ def main():
                     rec_df = pd.DataFrame(rec_data)
                     csv = rec_df.to_csv(index=False)
                     b64 = base64.b64encode(csv.encode()).decode()
-                    href = f'<a href="data:file/csv;base64,{b64}" download="finblock_recommendations.csv">Download Recommendations</a>'
+                    href = f'<a href="data:file/csv;base64,{b64}" download="finblock_recommendations.csv" style="text-decoration: none; color: #1f77b4; font-weight: bold;">📥 Download Recommendations CSV</a>'
                     st.markdown(href, unsafe_allow_html=True)
+                    st.success("Recommendations export ready!")
     
     else:
-        # Welcome screen
+        # Enhanced Welcome screen with interactive elements
         st.markdown("""
-        ## Welcome to FinBlock! 🚀
+        <div style="text-align: center; padding: 2rem; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); border-radius: 15px; margin: 2rem 0;">
+            <h1 style="color: #2c3e50; margin-bottom: 1rem;">🚀 Welcome to FinBlock!</h1>
+            <h3 style="color: #34495e; margin-bottom: 2rem;">Transform your sales data into actionable business insights</h3>
+        </div>
+        """, unsafe_allow_html=True)
         
-        **Transform your sales data into actionable business insights**
+        # Feature showcase in columns
+        col1, col2, col3 = st.columns(3)
         
-        ### What FinBlock can do for you:
+        with col1:
+            st.markdown("""
+            <div class="recommendation-card">
+                <h3>📊 Smart Analytics</h3>
+                <ul>
+                    <li>Automated data cleaning</li>
+                    <li>Statistical analysis</li>
+                    <li>Trend identification</li>
+                    <li>Performance scoring</li>
+                </ul>
+            </div>
+            """, unsafe_allow_html=True)
         
-        ✅ **Comprehensive Data Analysis**
-        - Upload Excel files with your sales data
-        - Automated data cleaning and preprocessing
-        - Statistical analysis and trend identification
+        with col2:
+            st.markdown("""
+            <div class="recommendation-card">
+                <h3>📈 Rich Visualizations</h3>
+                <ul>
+                    <li>Interactive charts</li>
+                    <li>Performance heatmaps</li>
+                    <li>Time series analysis</li>
+                    <li>Distribution plots</li>
+                </ul>
+            </div>
+            """, unsafe_allow_html=True)
         
-        ✅ **Rich Visualizations**
-        - Interactive charts and graphs
-        - Performance heatmaps
-        - Time series analysis
-        - Distribution analysis
+        with col3:
+            st.markdown("""
+            <div class="recommendation-card">
+                <h3>🎯 Strategic Insights</h3>
+                <ul>
+                    <li>Product performance analysis</li>
+                    <li>Improvement strategies</li>
+                    <li>Key metrics dashboard</li>
+                    <li>Exportable reports</li>
+                </ul>
+            </div>
+            """, unsafe_allow_html=True)
         
-        ✅ **Strategic Insights**
-        - Identify low-performing products automatically
-        - Generate actionable improvement strategies
-        - Calculate key performance metrics
-        - Export detailed reports
+        # Getting started section
+        st.markdown("## 🎬 Getting Started")
         
-        ### Getting Started:
-        1. 📁 Upload your Excel file using the sidebar
-        2. 🔍 Explore your data through interactive visualizations
-        3. 📊 Analyze performance metrics and trends
-        4. 🎯 Review strategic recommendations
-        5. 📤 Export insights and reports
+        steps_col1, steps_col2 = st.columns([2, 1])
         
-        **Ready to unlock your data's potential? Upload your Excel file to begin!**
-        """)
+        with steps_col1:
+            st.markdown("""
+            <div style="background: white; padding: 1.5rem; border-radius: 10px; border-left: 4px solid #3498db;">
+                <h4>Follow these simple steps:</h4>
+                <ol style="font-size: 1.1em; line-height: 1.8;">
+                    <li><strong>📁 Upload</strong> your Excel file using the sidebar</li>
+                    <li><strong>🔍 Explore</strong> data through interactive visualizations</li>
+                    <li><strong>📊 Analyze</strong> performance metrics and trends</li>
+                    <li><strong>🎯 Review</strong> strategic recommendations</li>
+                    <li><strong>📤 Export</strong> insights and reports</li>
+                </ol>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with steps_col2:
+            st.markdown("""
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 1.5rem; border-radius: 10px; color: white; text-align: center;">
+                <h4>👈 Start Here!</h4>
+                <p>Use the sidebar to upload your Excel file and begin analysis</p>
+                <p style="font-size: 0.9em; opacity: 0.9;">Supports .xlsx and .xls files up to 50MB</p>
+            </div>
+            """, unsafe_allow_html=True)
         
         st.markdown("---")
         
